@@ -1,6 +1,6 @@
 from django.urls import path
 
-from .views import InvoiceDetailView, InvoiceGenerationView, InvoiceIssueView , InvoiceListView, InvoicePDFView
+from .views import InvoiceDetailView, InvoiceGenerationView, InvoiceIssueView , InvoiceListView, InvoicePDFView, PaymentCreateView, PaymentHistoryView, PaymentReceiptView
 
 
 urlpatterns = [
@@ -20,6 +20,8 @@ urlpatterns = [
         InvoicePDFView.as_view(),
         name="invoice-download",
     ),
+
+    
     path(
         "<int:pk>/",
         InvoiceDetailView.as_view(),
@@ -30,5 +32,22 @@ urlpatterns = [
         InvoiceIssueView.as_view(),
         name="invoice-issue",
     ),
+    path(
+        "payments/",
+        PaymentCreateView.as_view(),
+        name="payment-create",
+    ),
+
+    path(
+    "payments/history/",
+    PaymentHistoryView.as_view(),
+    name="payment-history",
+    ),
+
+    path(
+    "payments/<int:pk>/receipt/",
+    PaymentReceiptView.as_view(),
+    name="payment-receipt",
+),
     
 ]

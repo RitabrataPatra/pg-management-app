@@ -158,3 +158,84 @@ def generate_invoice_pdf(invoice):
     buffer.seek(0)
 
     return buffer
+
+
+def generate_payment_receipt_pdf(payment):
+    buffer = BytesIO()
+
+    document = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        rightMargin=20 * mm,
+        leftMargin=20 * mm,
+        topMargin=20 * mm,
+        bottomMargin=20 * mm,
+    )
+
+    styles = getSampleStyleSheet()
+
+    title_style = ParagraphStyle(
+        "ReceiptTitle",
+        parent=styles["Title"],
+        alignment=TA_CENTER,
+        fontSize=22,
+        spaceAfter=20,
+    )
+
+    elements = []
+
+    invoice = payment.invoice
+    tenant = invoice.tenancy.tenant
+    room = invoice.tenancy.room
+
+    elements.append(
+        Paragraph("PAYMENT RECEIPT", title_style)
+    )
+
+    elements.append(Spacer(1, 20))
+
+    receipt_data = [
+        ["Transaction ID:", str(payment.transaction_id)],
+        ["Invoice Number:", invoice.invoice_number],
+        ["Tenant Name:", tenant.full_name],
+        ["Room Number:", room.room_number],
+        ["Amount Paid:", f"Rs. {payment.amount:.2f}"],
+        ["Payment Method:", payment.payment_method],
+        ["Payment Status:", payment.status],
+        [
+            "Payment Date:",
+            payment.paid_at.strftime("%d-%m-%Y %H:%M")
+            if payment.paid_at else "Not paid",
+        ],
+    ]
+
+    receipt_table = Table(
+        receipt_data,
+        colWidths=[50 * mm, 105 * mm],
+    )
+
+    receipt_table.setStyle(
+        TableStyle([
+            ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
+            ("FONTNAME", (1, 0), (1, -1), "Helvetica"),
+            ("FONTSIZE", (0, 0), (-1, -1), 10),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 12),
+            ("LINEBELOW", (0, 0), (-1, -1), 0.5, colors.grey),
+        ])
+    )
+
+    elements.append(receipt_table)
+    elements.append(Spacer(1, 30))
+
+    elements.append(
+        Paragraph(
+            "Thank you. This document confirms the recorded payment.",
+            styles["Normal"],
+        )
+    )
+
+    document.build(elements)
+
+    buffer.seek(0)
+
+    return buffer

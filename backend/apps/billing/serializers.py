@@ -9,6 +9,12 @@ from apps.organizations.models import Membership
 from .models import Invoice , InvoiceItem
 from .services import create_invoice
 
+from .models import Payment
+from .payment_services import create_payment
+
+from django.db.models import Sum
+from django.utils import timezone
+
 
 class AdditionalInvoiceItemSerializer(serializers.Serializer):
 
@@ -124,6 +130,12 @@ class InvoiceDetailSerializer(serializers.ModelSerializer):
 
     items = InvoiceItemSerializer(many=True, read_only=True)
 
+    total_paid = serializers.SerializerMethodField()
+
+    outstanding_balance = serializers.SerializerMethodField()
+
+    payment_status = serializers.SerializerMethodField()
+
     tenant_name = serializers.CharField(
         source="tenancy.tenant.full_name",
         read_only=True,
@@ -150,7 +162,43 @@ class InvoiceDetailSerializer(serializers.ModelSerializer):
             "status",
             "items",
             "created_at",
+            "total_paid",
+            "outstanding_balance",
+            "payment_status",
         ]
+    def get_total_paid(self, obj):
+        total = obj.payments.filter(
+        status=Payment.Status.SUCCESS
+    ).aggregate(total=Sum("amount"))["total"]
+
+        return total or Decimal("0.00")
+
+
+    def get_outstanding_balance(self, obj):
+        total_paid = self.get_total_paid(obj)
+
+        return max(
+        obj.total_amount - total_paid,
+        Decimal("0.00"),
+        )
+
+
+    def get_payment_status(self, obj):
+        if obj.status == Invoice.Status.CANCELLED:
+            return "CANCELLED"
+
+        total_paid = self.get_total_paid(obj)
+
+        if total_paid >= obj.total_amount:
+            return "PAID"
+
+        if total_paid > 0:
+            return "PARTIALLY_PAID"
+
+        if obj.due_date < timezone.localdate():
+            return "OVERDUE"
+
+        return "UNPAID"
 
 class InvoiceIssueSerializer(serializers.ModelSerializer):
 
@@ -173,3 +221,86 @@ class InvoiceIssueSerializer(serializers.ModelSerializer):
         instance.save(update_fields=["status", "updated_at"])
 
         return instance
+
+
+
+class PaymentCreateSerializer(serializers.Serializer):
+
+    invoice = serializers.PrimaryKeyRelatedField(
+        queryset=Invoice.objects.all()
+    )
+
+    amount = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+    )
+
+    payment_method = serializers.ChoiceField(
+        choices=Payment.Method.choices
+    )
+
+    id = serializers.IntegerField(read_only=True)
+
+    transaction_id = serializers.UUIDField(read_only=True)
+
+    status = serializers.CharField(read_only=True)
+
+    paid_at = serializers.DateTimeField(read_only=True)
+
+    def validate_invoice(self, invoice):
+        user = self.context["request"].user
+
+        has_permission = Membership.objects.filter(
+            user=user,
+            organization=invoice.tenancy.tenant.organization,
+            is_active=True,
+            role__in=[
+                Membership.Role.OWNER,
+                Membership.Role.MANAGER,
+            ],
+        ).exists()
+
+        if not has_permission:
+            raise serializers.ValidationError(
+                "You don't have permission to record payments for this invoice."
+            )
+
+        return invoice
+
+    def create(self, validated_data):
+        try:
+            return create_payment(
+                invoice=validated_data["invoice"],
+                amount=validated_data["amount"],
+                payment_method=validated_data["payment_method"],
+            )
+        except ValueError as error:
+            raise serializers.ValidationError(str(error))
+
+
+class PaymentHistorySerializer(serializers.ModelSerializer):
+
+    invoice_number = serializers.CharField(
+        source="invoice.invoice_number",
+        read_only=True,
+    )
+
+    tenant_name = serializers.CharField(
+        source="invoice.tenancy.tenant.full_name",
+        read_only=True,
+    )
+
+    class Meta:
+        model = Payment
+        fields = [
+            "id",
+            "invoice",
+            "invoice_number",
+            "tenant_name",
+            "amount",
+            "payment_method",
+            "transaction_id",
+            "status",
+            "paid_at",
+            "created_at",
+        ]
