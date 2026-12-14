@@ -32,4 +32,8 @@ urlpatterns = [
         "api/tenants/",
         include("apps.tenants.urls")
     ),
+    path(
+        "api/billing/",
+        include("apps.billing.urls")
+    ),
 ]
