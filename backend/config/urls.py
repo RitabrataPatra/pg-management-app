@@ -36,4 +36,8 @@ urlpatterns = [
         "api/billing/",
         include("apps.billing.urls")
     ),
+    path(
+        "api/complaints/",
+        include("apps.complaints.urls")
+    ),
 ]
