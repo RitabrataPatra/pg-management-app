@@ -15,3 +15,5 @@ venv/
 db.sqlite3
 staticfiles/
 media/
+
+local_backup.dump
