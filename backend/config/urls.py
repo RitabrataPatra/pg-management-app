@@ -48,4 +48,8 @@ urlpatterns = [
         "api/notifications/",
         include("apps.notifications.urls")
     ),
+    path(
+    "api/dashboard/",
+    include("apps.dashboard.urls")
+    ),
 ]

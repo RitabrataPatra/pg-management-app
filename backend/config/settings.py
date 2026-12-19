@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     'apps.complaints',
     'apps.announcements',
     'apps.notifications',
+    'apps.dashboard',
 ]
 
 MIDDLEWARE = [
