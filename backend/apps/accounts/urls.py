@@ -1,7 +1,7 @@
 from django.urls import path
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
-from .views import OwnerRegistrationView
+from .views import OwnerRegistrationView, TenantRegistrationView
 
 
 urlpatterns = [
@@ -21,4 +21,9 @@ urlpatterns = [
         TokenRefreshView.as_view(),
         name="token-refresh"
     ),
+    path(
+    "tenant/register/",
+    TenantRegistrationView.as_view(),
+    name="tenant-register",
+),
 ]

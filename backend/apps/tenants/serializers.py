@@ -218,3 +218,147 @@ class TenancyCheckoutSerializer(serializers.ModelSerializer):
         ])
 
         return instance
+
+
+
+
+
+class PublicOrganizationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Organization
+        fields = ["id", "name"]
+        read_only_fields = fields
+
+
+from .models import JoiningRequest
+
+
+class JoiningRequestSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = JoiningRequest
+        fields = [
+            "id",
+            "organization",
+            "message",
+            "status",
+            "created_at",
+        ]
+        read_only_fields = [
+            "id",
+            "status",
+            "created_at",
+        ]
+
+    def validate_organization(self, organization):
+        if not organization.is_active:
+            raise serializers.ValidationError(
+                "This PG organization is currently inactive."
+            )
+
+        user = self.context["request"].user
+
+        # A user who is already linked to a tenant profile
+        # cannot submit another joining request.
+        from apps.tenants.models import Tenant
+
+        if Tenant.objects.filter(user=user).exists():
+            raise serializers.ValidationError(
+                "Your account is already linked to a tenant profile."
+            )
+
+        return organization
+
+    def create(self, validated_data):
+        return JoiningRequest.objects.create(
+            user=self.context["request"].user,
+            **validated_data
+        )
+
+class OwnerJoiningRequestSerializer(serializers.ModelSerializer):
+    user_email = serializers.EmailField(
+        source="user.email",
+        read_only=True
+    )
+
+    organization_name = serializers.CharField(
+        source="organization.name",
+        read_only=True
+    )
+
+    class Meta:
+        model = JoiningRequest
+        fields = [
+            "id",
+            "user_email",
+            "organization",
+            "organization_name",
+            "message",
+            "status",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+class JoiningRequestReviewSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = JoiningRequest
+        fields = ["status"]
+
+    def validate_status(self, value):
+        if value not in [
+            JoiningRequest.Status.APPROVED,
+            JoiningRequest.Status.REJECTED,
+        ]:
+            raise serializers.ValidationError(
+                "You can only approve or reject a joining request."
+            )
+
+        if self.instance.status != JoiningRequest.Status.PENDING:
+            raise serializers.ValidationError(
+                "This joining request has already been reviewed."
+            )
+
+        return value
+    
+class TenantSelfProfileSerializer(serializers.ModelSerializer):
+    organization_name = serializers.CharField(
+        source="organization.name",
+        read_only=True
+    )
+
+    class Meta:
+        model = Tenant
+        fields = [
+            "id",
+            "full_name",
+            "email",
+            "phone",
+            # "emergency_contact",
+            "address",
+            "organization",
+            "organization_name",
+            "is_active",
+            "created_at",
+        ]
+        read_only_fields = fields
+
+class TenantSelfTenancySerializer(serializers.ModelSerializer):
+    room_number = serializers.CharField(
+        source="room.room_number",
+        read_only=True
+    )
+
+    class Meta:
+        model = Tenancy
+        fields = [
+            "id",
+            "room",
+            "room_number",
+            "start_date",
+            "end_date",
+            "monthly_rent",
+            "security_deposit",
+            "status",
+        ]
+        read_only_fields = fields

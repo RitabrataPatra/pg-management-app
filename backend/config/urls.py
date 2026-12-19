@@ -40,4 +40,12 @@ urlpatterns = [
         "api/complaints/",
         include("apps.complaints.urls")
     ),
+    path(
+        "api/announcements/",
+        include("apps.announcements.urls")
+    ),
+    path(
+        "api/notifications/",
+        include("apps.notifications.urls")
+    ),
 ]

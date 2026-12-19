@@ -51,6 +51,8 @@ INSTALLED_APPS = [
     'apps.tenants',
     'apps.billing',
     'apps.complaints',
+    'apps.announcements',
+    'apps.notifications',
 ]
 
 MIDDLEWARE = [

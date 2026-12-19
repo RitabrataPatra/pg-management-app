@@ -1,5 +1,7 @@
 from django.urls import path
 
+from .views import TenantInvoiceListView, TenantPaymentCreateView, TenantPaymentHistoryView
+
 from .views import InvoiceDetailView, InvoiceGenerationView, InvoiceIssueView , InvoiceListView, InvoicePDFView, PaymentCreateView, PaymentHistoryView, PaymentReceiptView
 
 
@@ -48,6 +50,21 @@ urlpatterns = [
     "payments/<int:pk>/receipt/",
     PaymentReceiptView.as_view(),
     name="payment-receipt",
+    ),
+    path(
+    "my-invoices/",
+    TenantInvoiceListView.as_view(),
+    name="tenant-invoice-list"
+    ),
+    path(
+    "my-payments/",
+    TenantPaymentHistoryView.as_view(),
+    name="tenant-payment-history"
+    ),
+    path(
+    "my-payments/create/",
+    TenantPaymentCreateView.as_view(),
+    name="tenant-payment-create",
 ),
     
 ]

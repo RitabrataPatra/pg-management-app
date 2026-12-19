@@ -1,4 +1,5 @@
 from decimal import Decimal
+from unittest import result
 from django.db import IntegrityError
 
 from rest_framework import serializers
@@ -277,7 +278,46 @@ class PaymentCreateSerializer(serializers.Serializer):
         except ValueError as error:
             raise serializers.ValidationError(str(error))
 
+class TenantPaymentCreateSerializer(serializers.Serializer):
 
+    invoice = serializers.PrimaryKeyRelatedField(
+        queryset=Invoice.objects.all()
+    )
+
+    amount = serializers.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+    )
+
+    payment_method = serializers.ChoiceField(
+        choices=Payment.Method.choices
+    )
+
+    id = serializers.IntegerField(read_only=True)
+    transaction_id = serializers.UUIDField(read_only=True)
+    status = serializers.CharField(read_only=True)
+    paid_at = serializers.DateTimeField(read_only=True)
+
+    def validate_invoice(self, invoice):
+        user = self.context["request"].user
+
+        if invoice.tenancy.tenant.user != user:
+            raise serializers.ValidationError(
+                "You can only pay your own invoices."
+            )
+
+        return invoice
+
+    def create(self, validated_data):
+        try:
+            return create_payment(
+                invoice=validated_data["invoice"],
+                amount=validated_data["amount"],
+                payment_method=validated_data["payment_method"],
+            )
+        except ValueError as error:
+            raise serializers.ValidationError(str(error))
+        
 class PaymentHistorySerializer(serializers.ModelSerializer):
 
     invoice_number = serializers.CharField(
@@ -304,3 +344,90 @@ class PaymentHistorySerializer(serializers.ModelSerializer):
             "paid_at",
             "created_at",
         ]
+
+class TenantInvoiceSerializer(serializers.ModelSerializer):
+    room_number = serializers.CharField(
+        source="tenancy.room.room_number",
+        read_only=True
+    )
+    total_paid = serializers.SerializerMethodField()
+    outstanding_balance = serializers.SerializerMethodField()
+    payment_status = serializers.SerializerMethodField()
+
+    def get_total_paid(self, obj):
+    
+
+        result = Payment.objects.filter(
+        invoice=obj,
+        status=Payment.Status.SUCCESS
+        ).aggregate(total=Sum("amount"))
+
+        return result["total"] or 0
+
+
+    def get_outstanding_balance(self, obj):
+        return max(obj.total_amount - self.get_total_paid(obj), 0)
+
+
+    def get_payment_status(self, obj):
+        from django.utils import timezone
+
+        if obj.status == Invoice.Status.CANCELLED:
+            return "CANCELLED"
+
+        paid = self.get_total_paid(obj)
+
+        if paid >= obj.total_amount:
+            return "PAID"
+
+        if paid > 0:
+            return "PARTIALLY_PAID"
+
+        if obj.due_date < timezone.localdate():
+            return "OVERDUE"
+
+        return "UNPAID"
+    class Meta:
+        model = Invoice
+        fields = [
+            "id",
+            "invoice_number",
+            "billing_month",
+            "issue_date",
+            "due_date",
+            "subtotal",
+            "discount_amount",
+            "total_amount",
+            "status",
+            "room_number",
+            "total_paid",
+            "outstanding_balance",
+            "payment_status",
+        ]
+        read_only_fields = fields
+
+class TenantPaymentHistorySerializer(serializers.ModelSerializer):
+    invoice_number = serializers.CharField(
+        source="invoice.invoice_number",
+        read_only=True
+    )
+
+    billing_month = serializers.DateField(
+        source="invoice.billing_month",
+        read_only=True
+    )
+
+    class Meta:
+        model = Payment
+        fields = [
+            "id",
+            "invoice",
+            "invoice_number",
+            "billing_month",
+            "amount",
+            "payment_method",
+            "transaction_id",
+            "status",
+            "paid_at",
+        ]
+        read_only_fields = fields

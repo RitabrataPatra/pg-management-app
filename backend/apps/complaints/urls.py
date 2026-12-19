@@ -1,6 +1,6 @@
 from django.urls import path
 
-from .views import ComplaintDetailView, ComplaintListCreateView, ComplaintStatusUpdateView
+from .views import ComplaintDetailView, ComplaintListCreateView, ComplaintStatusUpdateView, TenantComplaintListCreateView
 
 
 urlpatterns = [
@@ -14,5 +14,10 @@ urlpatterns = [
     "<int:pk>/",
     ComplaintDetailView.as_view(),
     name="complaint-detail",
-),
+    ),
+    path(
+    "my-complaints/",
+    TenantComplaintListCreateView.as_view(),
+    name="tenant-complaint-list-create"
+    ),
 ]

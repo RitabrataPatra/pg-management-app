@@ -105,3 +105,51 @@ class ComplaintStatusSerializer(serializers.ModelSerializer):
 
         return attrs
 
+class TenantComplaintSerializer(serializers.ModelSerializer):
+    room_number = serializers.CharField(
+        source="tenancy.room.room_number",
+        read_only=True
+    )
+
+    class Meta:
+        model = Complaint
+        fields = [
+            "id",
+            "title",
+            "description",
+            "category",
+            "status",
+            "resolution_note",
+            "room_number",
+            "created_at",
+            "updated_at",
+        ]
+        read_only_fields = [
+            "id",
+            "status",
+            "resolution_note",
+            "room_number",
+            "created_at",
+            "updated_at",
+        ]
+
+    def create(self, validated_data):
+        from apps.tenants.models import Tenancy
+
+        user = self.context["request"].user
+
+        tenancy = Tenancy.objects.filter(
+            tenant__user=user,
+            status=Tenancy.Status.ACTIVE,
+        ).first()
+
+        if not tenancy:
+            raise serializers.ValidationError(
+                "You need an active room allocation to raise a complaint."
+            )
+
+        return Complaint.objects.create(
+            tenancy=tenancy,
+            **validated_data
+        )
+
