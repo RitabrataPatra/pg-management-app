@@ -42,6 +42,7 @@ INSTALLED_APPS = [
 
     #THIRD PARTY APPS
     'rest_framework',
+    'drf_spectacular',
 
     # OUR APPS 
 
@@ -151,5 +152,18 @@ REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
 AUTH_USER_MODEL = 'accounts.User'
+
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "PG Management API",
+    "DESCRIPTION": (
+        "Multi-tenant PG Management System API. "
+        "Manage properties, rooms, tenants, billing, "
+        "payments, complaints, announcements and notifications."
+    ),
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+}

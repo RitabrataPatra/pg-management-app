@@ -2,6 +2,7 @@ from django.contrib.auth.models import BaseUserManager
 
 
 class UserManager(BaseUserManager):
+    use_in_migrations = True
 
     def create_user(self, email, password=None, **extra_fields):
 
