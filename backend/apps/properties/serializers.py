@@ -6,9 +6,10 @@ from apps.organizations.models import Organization, Membership
 
 class PropertySerializer(serializers.ModelSerializer):
 
-    organization = serializers.PrimaryKeyRelatedField(
-        queryset=Organization.objects.all()
-    )
+    # organization = serializers.PrimaryKeyRelatedField(
+    #     queryset=Organization.objects.all()
+    # )
+    organization = serializers.PrimaryKeyRelatedField(read_only=True)
 
     class Meta:
         model = Property
@@ -29,6 +30,7 @@ class PropertySerializer(serializers.ModelSerializer):
 
         read_only_fields = [
             "id",
+            "organization",
             "is_active",
             "created_at",
             "updated_at",
