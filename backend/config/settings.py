@@ -35,6 +35,15 @@ ALLOWED_HOSTS = [
 if not DEBUG:
     ALLOWED_HOSTS.append(".vercel.app")
 
+CORS_ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ALLOWED_ORIGINS",
+        "http://localhost:3000"
+    ).split(",")
+    if origin.strip()
+]
+
 CSRF_TRUSTED_ORIGINS = [
     origin.strip()
     for origin in os.getenv(
@@ -58,6 +67,7 @@ INSTALLED_APPS = [
     #THIRD PARTY APPS
     'rest_framework',
     'drf_spectacular',
+    'corsheaders',
 
     # OUR APPS 
 
@@ -74,6 +84,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
